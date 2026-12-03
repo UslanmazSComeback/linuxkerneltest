@@ -1,0 +1,1 @@
+panic=0 quiet loglevel=1 clocksource=tsc tsc=reliable consoleblank=0 net.ifnames=0 radeon.dpm=0 amdgpu.dpm=0 drm.debug=0x4 log_buf_len=4M console=ttyS0,115200n8 console=tty0 video=HDMI-A-1:1920x1080@60D amdgpu.gttsize=5120 ttm.pages_limit=1310720

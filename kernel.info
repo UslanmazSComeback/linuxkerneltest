@@ -1,0 +1,5 @@
+kernel_repo=https://gitlab.com/rmuxnet/linux.git
+kernel_branch=ps4/7.3.3
+kernel_commit=c23c82dc45413ad01996b6407e24c1222ed7853a
+kernel_build=use=General lto=ThinLTO
+kernel_release=7.3.3-Strawberry-General-ThinLTO+
