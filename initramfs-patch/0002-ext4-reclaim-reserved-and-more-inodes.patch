@@ -1,0 +1,11 @@
+--- a/rootfs/bin/functions/ps4.sh	2026-11-28 22:49:02.756685865 +0000
++++ b/rootfs/bin/functions/ps4.sh	2026-11-28 22:49:02.780686029 +0000
+@@ -43,7 +43,7 @@
+ 	kernel_msg_lvl 7 "Sparse file ${_img} created"
+ 
+ 	# Keep mkfs's own message: it is the only hint about why it refused.
+-	if ! mkfs_output="$(mkfs.ext4 -q -F -O ^orphan_file,^metadata_csum_seed "${_img}" 2>&1)"; then
++	if ! mkfs_output="$(mkfs.ext4 -q -F -m 0 -i 4096 -O ^orphan_file,^metadata_csum_seed "${_img}" 2>&1)"; then
+ 		eerror "Could not create the file system."
+ 		[ -n "${mkfs_output}" ] && printf '%s\n' "${mkfs_output}" >&2
+ 		rm -f "${_img}"

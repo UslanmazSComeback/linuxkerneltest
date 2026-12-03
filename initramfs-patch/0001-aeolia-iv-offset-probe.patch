@@ -1,0 +1,65 @@
+--- a/rootfs/bin/functions/ps4.sh	2026-11-28 18:48:21.380909761 +0000
++++ b/rootfs/bin/functions/ps4.sh	2026-11-28 18:48:04.776681158 +0000
+@@ -122,6 +122,50 @@
+ 
+ 	echo $(( (part - 1) * 4294967296 ))
+ }
++# Determines the correct IV offset (skip) by probing. cryptsetup "create" always
++# succeeds regardless of the offset, so only a real UFS2 mount proves it is right.
++# Aeolia (original fat PS4) uses NO IV offset (skip 0); Belize/Baikal mix in the
++# partition start ((part-1)<<32). Try both read-only, cache the one that mounts.
++ps4hdd_skip() {
++	local cache=/.ps4hdd_skip
++	if [ -s "$cache" ]; then
++		cat "$cache"
++		return 0
++	fi
++
++	local part computed order skip probe=/.ps4hdd_probe
++	part="$(ps4hdd_part)" || return 1
++	computed="$(ps4_iv_offset "$part")"
++
++	if ps4_is_southbridge Aeolia; then
++		order="0 $computed"
++	else
++		order="$computed 0"
++	fi
++
++	mkdir -p "$probe"
++	for skip in $order; do
++		cryptsetup remove ps4hdd 2>/dev/null
++		cryptsetup -d /key/eap_hdd_key.bin \
++			--cipher aes-xts-plain64 -s 256 \
++			--offset 0 --skip "$skip" \
++			create ps4hdd "$part" 2>/dev/null || continue
++
++		if mount -t ufs -o ro,ufstype=ufs2 /dev/mapper/ps4hdd "$probe" 2>/dev/null; then
++			umount "$probe" 2>/dev/null
++			cryptsetup remove ps4hdd 2>/dev/null
++			kernel_msg "PS4 HDD unlocks with IV offset skip=${skip} (southbridge $(ps4_southbridge))"
++			printf '%s\n' "$skip" > "$cache" 2>/dev/null || true
++			printf '%s\n' "$skip"
++			return 0
++		fi
++
++		umount "$probe" 2>/dev/null
++		cryptsetup remove ps4hdd 2>/dev/null
++	done
++
++	return 1
++}
+ ps4hdd_map() {
+     ps4hdd_mapped && return 0
+ 
+@@ -154,7 +198,10 @@
+ 
+ 	cryptsetup remove ps4hdd 2>/dev/null
+ 	local skip
+-	skip=$(ps4_iv_offset $(ps4hdd_part)) # we gather the offset from the iv-offset (which the formula of is (part-no - 1) << 32)
++	if ! skip=$(ps4hdd_skip); then
++		ewarn "No IV offset could unlock the PS4 drive (tried 0 and partition-based)."
++		return 1
++	fi
+ 
+ 	if ! cryptsetup -d /key/eap_hdd_key.bin \
+ 		--cipher aes-xts-plain64 -s 256 \
